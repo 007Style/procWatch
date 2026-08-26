@@ -41,7 +41,7 @@ Color output works in the terminal and disappears cleanly when you pipe to a fil
 
 ### Download (macOS 13+)
 
-Grab the latest DMG from the [Releases](https://github.com/daneyand/procWatch/releases) page, open it, and copy `procWatch` to `/usr/local/bin`.
+Grab the latest DMG from the [Releases](https://github.com/007Style/procWatch/releases) page, open it, and copy `procWatch` to `/usr/local/bin`.
 
 ### Build from source
 
