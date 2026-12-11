@@ -36,7 +36,7 @@ fi
 VERSION="$1"
 APP_NAME="procWatch"
 DIST="$ROOT/dist"
-BINARY="$ROOT/.build/release/$APP_NAME"
+BINARY=""   # resolved after the universal build (path differs between SwiftPM versions)
 DMG_STAGING="$DIST/dmg-staging"
 DMG_FILE="$DIST/$APP_NAME-$VERSION.dmg"
 
@@ -50,7 +50,8 @@ ok "All tests passed."
 
 # ── 2. Release build ─────────────────────────────────────────────────────────
 info "Building release binary…"
-swift build --configuration release --quiet || fail "Build failed."
+swift build --configuration release --arch arm64 --arch x86_64 --quiet || fail "Build failed."
+BINARY="$(swift build --configuration release --arch arm64 --arch x86_64 --show-bin-path)/$APP_NAME"
 ok "Binary: $BINARY ($(du -sh "$BINARY" | cut -f1))"
 
 # ── 3. Stage DMG contents ────────────────────────────────────────────────────
@@ -83,9 +84,11 @@ rm -rf "$DMG_STAGING"
 ok "DMG: $DMG_FILE ($(du -sh "$DMG_FILE" | cut -f1))"
 
 # ── 5. GitHub Release ────────────────────────────────────────────────────────
-info "Creating GitHub Release v$VERSION…"
+info "Creating GitHub Release v${VERSION}…"
 
-NOTES=$(cat <<RELEASE_NOTES
+NOTES_FILE="$(mktemp)"
+trap 'rm -f "$NOTES_FILE"' EXIT
+cat > "$NOTES_FILE" <<RELEASE_NOTES
 ## procWatch v$VERSION
 
 **Monitor process start and stop events from the terminal — live, timestamped, and beautifully colored.**
@@ -161,12 +164,11 @@ Terminal
 
 *From the minds of IBM Bob & Daneyand*
 RELEASE_NOTES
-)
 
 gh release create "v$VERSION" \
     "$DMG_FILE" \
     --title "procWatch v$VERSION" \
-    --notes "$NOTES" \
+    --notes-file "$NOTES_FILE" \
     || fail "gh release create failed."
 
 ok "GitHub Release v$VERSION published."
